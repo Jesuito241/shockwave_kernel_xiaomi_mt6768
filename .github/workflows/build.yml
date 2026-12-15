@@ -43,11 +43,19 @@ jobs:
             -b "${{ inputs.clang_branch }}" \
             https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86 clang-repo
           cd clang-repo
-          git sparse-checkout set "${{ inputs.clang_dir }}"
-          echo "$PWD/${{ inputs.clang_dir }}/bin" >> "$GITHUB_PATH"
+          echo "Carpetas clang disponibles (ultimas):"
+          git ls-tree --name-only HEAD | grep '^clang-r' | tail -15
+          if git ls-tree --name-only HEAD | grep -qx "${{ inputs.clang_dir }}"; then
+            git sparse-checkout set "${{ inputs.clang_dir }}"
+            echo "$PWD/${{ inputs.clang_dir }}/bin" >> "$GITHUB_PATH"
+          else
+            echo "::warning::No existe ${{ inputs.clang_dir }} en esa rama; usando clang+lld de apt"
+            sudo apt-get install -y --no-install-recommends clang lld llvm
+          fi
 
       - name: Mostrar versiones
         run: |
+          which clang ld.lld llvm-ar
           clang --version | head -1
           ld.lld --version | head -1
 
